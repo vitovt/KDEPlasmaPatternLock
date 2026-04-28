@@ -1,0 +1,40 @@
+# Repository Guidelines
+
+## Project Structure & Module Organization
+
+This repository contains a KDE Plasma 6 lock screen PIN fallback prototype.
+
+- `qml/PinPad.qml` is the reusable QML keypad component. Keep UI behavior and token emission here.
+- `qml/LockScreenUi.qml` is the bundled KDE Neon Plasma 6 lock screen file with `PinPad` added.
+- `patches/LockScreenUi_001.patch` records the lock screen insertion as a small diff.
+- `docs/manual-install.md` documents the current manual installation and PAM helper setup.
+- `scripts/` is reserved for the installer, uninstaller, and helper commands.
+- `README.md` is the short project overview.
+
+There is no generated source tree, build directory, or automated test directory yet.
+
+## Build, Test, and Development Commands
+
+There is no compiled build step.
+
+- `qmlscene qml/PinPad.qml` previews the QML component when Qt tooling is installed.
+- `bash -n scripts/install.sh scripts/uninstall.sh` checks shell script syntax.
+- `python3 -m py_compile scripts/kde-pin-auth scripts/kde-pin-set` checks Python helper syntax.
+- `patch --dry-run -d /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen -p0 < patches/LockScreenUi_001.patch` checks whether the lock screen patch applies cleanly.
+- `cp qml/PinPad.qml ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/PinPad.qml` updates the keypad in a local Plasma shell override.
+
+After changing lock screen files, restart the Plasma session or test in a disposable user account before relying on the modified lock screen.
+
+## Coding Style & Naming Conventions
+
+Use QML/JavaScript conventions: 4-space indentation, `PascalCase` component filenames, `camelCase` ids and properties, and lower-camel signal names such as `done`. Keep user-visible strings short because the component is displayed on the lock screen. Preserve the `pin:` token prefix unless the PAM helper and documentation are updated in the same change.
+
+## Testing Guidelines
+
+No automated framework is configured. For every UI change, manually verify that the PIN cannot contain duplicate digits, the `OK` button remains disabled before four digits, `Clear` resets the state, and `done("pin:<digits>")` is emitted only after confirmation. Test on KDE Neon when possible, as that is the documented environment.
+
+## Commit & Pull Request Guidelines
+
+This repository currently has no commit history to infer from. Use Conventional Commits for new work, for example `feat: add pin keypad component` or `docs: clarify Plasma shell install steps`. Keep commits small and logically separate.
+
+Pull requests should describe the tested Plasma version, whether testing was on X11 or Wayland, and include screenshots or a short screen recording for visible lock screen changes. Mention any required system-file or PAM changes explicitly.

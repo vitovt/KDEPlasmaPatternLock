@@ -1,0 +1,71 @@
+# Manual Installation
+
+This document records the manual setup that inspired the installer. It targets KDE Neon with Plasma 6 and uses a per-user Plasma shell override so the distro files in `/usr/share` are not modified.
+
+## 1. Install the lock screen UI override
+
+Create a local Plasma shell copy:
+
+```sh
+mkdir -p ~/.local/share/plasma/shells
+cp -r /usr/share/plasma/shells/org.kde.plasma.desktop \
+  ~/.local/share/plasma/shells/
+```
+
+Copy the PIN pad component into the lock screen folder:
+
+```sh
+cp qml/PinPad.qml \
+  ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/PinPad.qml
+```
+
+Copy the bundled Plasma 6 lock screen file:
+
+```sh
+cp qml/LockScreenUi.qml \
+  ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreenUi.qml
+```
+
+## 2. Install the commands
+
+Install the helper and setup command:
+
+```sh
+sudo install -m 0755 scripts/kde-pin-auth /usr/local/bin/kde-pin-auth
+sudo install -m 0755 scripts/kde-pin-set /usr/local/bin/kde-pin-set
+```
+
+`kde-pin-auth` reads the PAM token from stdin and accepts only values with the `pin:` prefix.
+
+## 3. Set a PIN
+
+Create or update the PIN database:
+
+```sh
+sudo kde-pin-set --user "$USER"
+```
+
+The PIN database should be owned by root:
+
+```sh
+sudo chown root:root /etc/kde-pin-auth.json
+sudo chmod 0600 /etc/kde-pin-auth.json
+```
+
+The current UI accepts digits `1-9`, requires at least four digits, and does not allow repeated digits.
+
+## 4. Configure PAM
+
+Use `seteuid` in `pam_exec.so` so the helper can read the root-owned file:
+
+```pam
+auth sufficient pam_exec.so quiet expose_authtok seteuid /usr/local/bin/kde-pin-auth
+```
+
+Add this line before the normal password modules. On KDE Neon, the working prototype used `/etc/pam.d/common-auth`. Prefer a KDE screen-locker-specific PAM file if your system provides one.
+
+## 5. Safety Notes
+
+This PIN unlock method is a convenience fallback for touchscreen systems where the virtual keyboard is unavailable. It is weaker than a normal password. Keep normal password unlock enabled and test changes before depending on the lock screen.
+
+Run `scripts/install.sh` and `scripts/uninstall.sh` as the normal desktop user, not with `sudo`; they request elevated privileges only for system files.

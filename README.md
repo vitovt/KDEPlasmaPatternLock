@@ -1,0 +1,72 @@
+# kde-plasma-pattern-lock
+
+A KDE Plasma 6 lock screen PIN fallback for touchscreen systems where the virtual keyboard does not appear in `kscreenlocker`.
+
+This project is tested only on KDE Neon. It installs a per-user Plasma shell override and adds a small PAM helper so the lock screen can accept a numeric `pin:` token while normal password unlock remains available.
+
+## Status
+
+Experimental. Use it only if you are comfortable recovering your Plasma lock screen configuration from a TTY or another user account.
+
+## Repository Layout
+
+```text
+qml/
+  PinPad.qml          # QML keypad component
+  LockScreenUi.qml    # bundled KDE Neon Plasma 6 lock screen with PinPad added
+patches/
+  LockScreenUi_001.patch
+scripts/
+  install.sh          # installer
+  uninstall.sh        # uninstaller
+  kde-pin-auth        # PAM helper
+  kde-pin-set         # PIN setup command
+docs/
+  manual-install.md
+packaging/
+  debian/             # planned .deb packaging
+```
+
+## Installation
+
+Run the installer as your normal desktop user, without `sudo`. It will ask for `sudo` only for `/usr/local/bin`, `/etc/kde-pin-auth.json`, and PAM changes.
+
+```sh
+./scripts/install.sh
+```
+
+Options:
+
+```sh
+./scripts/install.sh --skip-pin-setup
+./scripts/install.sh --force-ui-installation
+./scripts/install.sh --force-pam-installation
+```
+
+The installer will copy the UI override to `~/.local/share/plasma/shells/org.kde.plasma.desktop`, install commands under `/usr/local/bin`, create backups, and ask before changing PAM unless `--force-pam-installation` is used.
+
+Set or update a PIN later with:
+
+```sh
+sudo kde-pin-set --user "$USER"
+```
+
+Uninstall with:
+
+```sh
+./scripts/uninstall.sh
+```
+
+## Manual Installation
+
+See [docs/manual-install.md](docs/manual-install.md). Manual setup is useful for understanding the moving parts, but the installer is the intended workflow.
+
+## Security Notice
+
+This is a convenience unlock method, not a replacement for a strong password. A short numeric PIN is weaker than your login password. Keep normal password unlock enabled and use this at your own risk.
+
+## License
+
+GPL-3.0. See [LICENSE](LICENSE).
+
+The bundled `qml/LockScreenUi.qml` is derived from KDE Plasma and retains its upstream SPDX license header.

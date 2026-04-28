@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+import argparse
+import base64
+import getpass
+import hashlib
+import json
+import os
+import secrets
+import sys
+import tempfile
+
+
+CONFIG_PATH = "/etc/kde-pin-auth.json"
+ITERATIONS = 260_000
+MIN_PIN_LENGTH = 4
+MAX_PIN_LENGTH = 9
+ALLOWED_DIGITS = set("123456789")
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Set a KDE lock screen PIN.")
+    parser.add_argument(
+        "--user",
+        default=None,
+        help="User to update. Defaults to SUDO_USER or the current user.",
+    )
+    parser.add_argument(
+        "--config",
+        default=CONFIG_PATH,
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "--print-only",
+        action="store_true",
+        help="Print the updated JSON config instead of writing it.",
+    )
+    parser.add_argument(
+        "--pin-stdin",
+        action="store_true",
+        help=argparse.SUPPRESS,
+    )
+    return parser.parse_args()
+
+
+def default_user():
+    return (
+        os.environ.get("SUDO_USER")
+        or os.environ.get("PAM_USER")
+        or os.environ.get("USER")
+        or getpass.getuser()
+    )
+
+
+def read_pin(pin_stdin):
+    if pin_stdin:
+        return sys.stdin.readline().strip()
+
+    pin = getpass.getpass("New PIN: ")
+    confirm = getpass.getpass("Confirm PIN: ")
+    if pin != confirm:
+        raise ValueError("PINs do not match")
+    return pin
+
+
+def validate_pin(pin):
+    if len(pin) < MIN_PIN_LENGTH:
+        raise ValueError(f"PIN must be at least {MIN_PIN_LENGTH} digits")
+    if len(pin) > MAX_PIN_LENGTH:
+        raise ValueError(f"PIN must be at most {MAX_PIN_LENGTH} digits")
+    if any(digit not in ALLOWED_DIGITS for digit in pin):
+        raise ValueError("PIN must use only digits 1-9")
+    if len(set(pin)) != len(pin):
+        raise ValueError("PIN must not repeat digits in this UI version")
+
+
+def load_config(path):
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except FileNotFoundError:
+        return {"version": 1, "users": {}}, False
+    except PermissionError:
+        return {"version": 1, "users": {}}, True
+
+    if not isinstance(data, dict):
+        raise ValueError(f"{path} must contain a JSON object")
+    users = data.setdefault("users", {})
+    if not isinstance(users, dict):
+        raise ValueError(f"{path} must contain a users object")
+    data.setdefault("version", 1)
+    return data, False
+
+
+def make_record(pin):
+    token = f"pin:{pin}"
+    salt = secrets.token_bytes(16)
+    digest = hashlib.pbkdf2_hmac(
+        "sha256", token.encode("utf-8"), salt, ITERATIONS
+    )
+    return {
+        "algorithm": "pbkdf2-sha256",
+        "iterations": ITERATIONS,
+        "salt": base64.b64encode(salt).decode("ascii"),
+        "hash": base64.b64encode(digest).decode("ascii"),
+    }
+
+
+def dump_config(config, handle):
+    json.dump(config, handle, indent=2, sort_keys=True)
+    handle.write("\n")
+
+
+def write_config(path, config):
+    directory = os.path.dirname(path) or "."
+    os.makedirs(directory, exist_ok=True)
+
+    fd, tmp_path = tempfile.mkstemp(
+        prefix=".kde-pin-auth.", suffix=".json", dir=directory, text=True
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            dump_config(config, handle)
+        os.chmod(tmp_path, 0o600)
+        if os.geteuid() == 0 and path == CONFIG_PATH:
+            os.chown(tmp_path, 0, 0)
+        os.replace(tmp_path, path)
+        if os.geteuid() == 0 and path == CONFIG_PATH:
+            os.chown(path, 0, 0)
+            os.chmod(path, 0o600)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
+def print_manual_instructions(path, config, read_limited):
+    if read_limited:
+        print(
+            f"Could not read {path}; output contains only the requested user entry.",
+            file=sys.stderr,
+        )
+        print(
+            "Merge it with the existing users object instead of overwriting other users.",
+            file=sys.stderr,
+        )
+    print(f"Write this JSON to {path} as root:root with mode 0600.", file=sys.stderr)
+    dump_config(config, sys.stdout)
+
+
+def main():
+    args = parse_args()
+    user = args.user or default_user()
+
+    try:
+        pin = read_pin(args.pin_stdin)
+        validate_pin(pin)
+        config, read_limited = load_config(args.config)
+        config.setdefault("users", {})[user] = make_record(pin)
+
+        if args.print_only:
+            print_manual_instructions(args.config, config, read_limited)
+            return 0
+
+        try:
+            write_config(args.config, config)
+        except PermissionError:
+            print_manual_instructions(args.config, config, read_limited)
+            return 2
+
+        print(f"Updated PIN for user {user} in {args.config}")
+        return 0
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"kde-pin-set: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

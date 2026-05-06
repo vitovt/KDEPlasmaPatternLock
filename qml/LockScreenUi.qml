@@ -115,10 +115,17 @@ Item {
         hoverEnabled: true
         cursorShape: uiVisible ? Qt.ArrowCursor : Qt.BlankCursor
         drag.filterChildren: true
-        onPressed: uiVisible = true
-        onPositionChanged: {
-            uiVisible = seenPositionChange;
+        onPressed: {
             seenPositionChange = true;
+            uiVisible = true;
+            fadeoutTimer.restart();
+        }
+        onPositionChanged: {
+            uiVisible = true;
+            seenPositionChange = true;
+            if (!blockUI) {
+                fadeoutTimer.restart();
+            }
         }
         onUiVisibleChanged: {
             if (uiVisible) {
@@ -141,7 +148,9 @@ Item {
             }
         }
         onExited: {
-            uiVisible = false;
+            if (!blockUI) {
+                fadeoutTimer.restart();
+            }
         }
         Keys.onEscapePressed: {
             // If the escape key is pressed, kscreenlocker will turn off the screen.

@@ -50,6 +50,7 @@ as_root() {
     if (( EUID == 0 )); then
         "$@"
     else
+        require_command sudo
         sudo "$@"
     fi
 }
@@ -58,12 +59,13 @@ require_command() {
     command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"
 }
 
-require_sudo() {
-    if (( EUID == 0 )); then
-        return
+confirm_step() {
+    local prompt="$1"
+    if confirm "$prompt"; then
+        return 0
     fi
-    require_command sudo
-    sudo -v
+    printf 'Skipped.\n'
+    return 1
 }
 
 parse_args() {
@@ -151,7 +153,10 @@ install_ui() {
 }
 
 install_commands() {
-    require_sudo
+    if ! confirm_step "Install helper commands to /usr/local/bin?"; then
+        return
+    fi
+
     backup_path "/usr/local/bin/kde-pin-auth"
     backup_path "/usr/local/bin/kde-pin-set"
     backup_path "/usr/local/bin/kde-pin-test"
@@ -217,7 +222,7 @@ install_pam_line() {
     pam_file="$(select_pam_file)"
     PAM_FILE="$pam_file"
 
-    if as_root grep -Fqx "$PAM_LINE" "$pam_file"; then
+    if grep -Fqx "$PAM_LINE" "$pam_file"; then
         printf 'PAM line already installed in %s\n' "$pam_file"
         return
     fi
@@ -226,14 +231,11 @@ install_pam_line() {
         printf 'Warning: no KDE-specific PAM file was found; using /etc/pam.d/common-auth.\n' >&2
     fi
 
-    if [[ "$FORCE_PAM" != true ]]; then
-        if ! confirm "Install PIN unlock PAM line into ${pam_file}?"; then
-            printf 'Add this line manually before the normal password modules if desired:\n%s\n' "$PAM_LINE"
-            return
-        fi
+    if [[ "$FORCE_PAM" != true ]] && ! confirm "Install PIN unlock PAM line into ${pam_file}?"; then
+        printf 'Add this line manually before the normal password modules if desired:\n%s\n' "$PAM_LINE"
+        return
     fi
 
-    require_sudo
     backup_path "$pam_file"
     write_pam_with_line "$pam_file"
 }
@@ -244,8 +246,16 @@ run_pin_setup() {
         return
     fi
 
-    if as_root test -f "$CONFIG_PATH"; then
-        printf 'PIN config already exists at %s. Run sudo kde-pin-set --user %s to update it.\n' "$CONFIG_PATH" "$INSTALL_USER"
+    if [[ -f "$CONFIG_PATH" ]]; then
+        if ! confirm_step "Update existing PIN config at ${CONFIG_PATH} for ${INSTALL_USER}?"; then
+            return
+        fi
+        printf 'Update PIN for %s.\n' "$INSTALL_USER"
+        as_root /usr/local/bin/kde-pin-set --user "$INSTALL_USER"
+        return
+    fi
+
+    if ! confirm_step "Set initial PIN for ${INSTALL_USER}?"; then
         return
     fi
 
@@ -254,13 +264,23 @@ run_pin_setup() {
 }
 
 fix_config_permissions() {
-    if as_root test -f "$CONFIG_PATH"; then
-        as_root chown root:root "$CONFIG_PATH"
-        as_root chmod 0644 "$CONFIG_PATH"
+    if [[ ! -f "$CONFIG_PATH" ]]; then
+        return
     fi
+
+    if ! confirm_step "Set ${CONFIG_PATH} ownership to root:root and mode to 0644?"; then
+        return
+    fi
+
+    as_root chown root:root "$CONFIG_PATH"
+    as_root chmod 0644 "$CONFIG_PATH"
 }
 
 write_state() {
+    if ! confirm_step "Write installer state to ${STATE_FILE}?"; then
+        return
+    fi
+
     mkdir -p "$STATE_DIR"
     chmod 700 "$STATE_DIR"
     {
@@ -283,17 +303,17 @@ main() {
     require_command sha256sum
 
     resolve_install_user
-    mkdir -p "$BACKUP_DIR"
-    chmod 700 "$STATE_DIR" "$BACKUP_DIR"
 
-    install_ui
+    if confirm_step "Install Plasma lock screen UI override for ${INSTALL_USER}?"; then
+        install_ui
+    fi
     install_commands
     run_pin_setup
     fix_config_permissions
     install_pam_line
     write_state
 
-    printf 'Installed %s for user %s.\n' "$APP_NAME" "$INSTALL_USER"
+    printf 'Finished %s installer for user %s.\n' "$APP_NAME" "$INSTALL_USER"
     printf 'Restart the Plasma session or lock screen before testing.\n'
 }
 

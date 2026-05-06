@@ -30,7 +30,7 @@ packaging/
 
 ## Installation
 
-Run the installer as your normal desktop user, without `sudo`. It will ask for `sudo` only for `/usr/local/bin`, `/etc/kde-pin-auth.json`, and PAM changes.
+Run the installer as your normal desktop user, without `sudo`. It confirms each step interactively and asks for `sudo` only after you approve a step that changes `/usr/local/bin`, `/etc/kde-pin-auth.json`, or PAM.
 
 ```sh
 ./scripts/install.sh

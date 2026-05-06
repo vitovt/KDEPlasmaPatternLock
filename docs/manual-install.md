@@ -53,7 +53,7 @@ sudo chown root:root /etc/kde-pin-auth.json
 sudo chmod 0644 /etc/kde-pin-auth.json
 ```
 
-The current script helper runs as the desktop user under `kscreenlocker`, so the config must be readable by that process. This exposes salted PIN hashes to local users; use this as a convenience fallback, not a strong authentication replacement. The current UI accepts digits `1-9`, requires at least four digits, and does not allow repeated digits.
+The current script helper runs as the desktop user under `kscreenlocker`, so the config must be readable by that process. This exposes salted PIN hashes to local users; use this as a convenience fallback, not a strong authentication replacement. The current UI accepts digits `1-9`, requires at least four digits, and allows repeated digits.
 
 Test the current system settings:
 

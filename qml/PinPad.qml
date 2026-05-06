@@ -66,8 +66,7 @@ Item {
                     Layout.preferredHeight: 56
                     onClicked: {
                         const digit = String(index + 1);
-                        if (root.pin.indexOf(digit) === -1)
-                            root.pin += digit;
+                        root.pin += digit;
                     }
                 }
             }

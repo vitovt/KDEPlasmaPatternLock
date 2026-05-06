@@ -32,7 +32,7 @@ Use QML/JavaScript conventions: 4-space indentation, `PascalCase` component file
 
 ## Testing Guidelines
 
-No automated framework is configured. For every UI change, manually verify that the PIN cannot contain duplicate digits, the `OK` button remains disabled before four digits, `Clear` resets the state, and `done("pin:<digits>")` is emitted only after confirmation. Test on KDE Neon when possible, as that is the documented environment.
+No automated framework is configured. For every UI change, manually verify that repeated digits are accepted, the `OK` button remains disabled before four digits, `Clear` resets the state, and `done("pin:<digits>")` is emitted only after confirmation. Test on KDE Neon when possible, as that is the documented environment.
 
 ## Commit & Pull Request Guidelines
 

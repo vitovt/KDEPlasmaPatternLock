@@ -72,8 +72,6 @@ def validate_pin(pin):
         raise ValueError(f"PIN must be at most {MAX_PIN_LENGTH} digits")
     if any(digit not in ALLOWED_DIGITS for digit in pin):
         raise ValueError("PIN must use only digits 1-9")
-    if len(set(pin)) != len(pin):
-        raise ValueError("PIN must not repeat digits in this UI version")
 
 
 def load_config(path):

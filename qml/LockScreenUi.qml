@@ -108,6 +108,14 @@ Item {
         property bool seenPositionChange: false
         property bool blockUI: containsMouse && (mainStack.depth > 1 || mainBlock.mainPasswordBox.text.length > 0 || inputPanel.keyboardActive)
 
+        function revealUi() {
+            seenPositionChange = true;
+            uiVisible = true;
+            if (!blockUI) {
+                fadeoutTimer.restart();
+            }
+        }
+
         x: parent.x
         y: parent.y
         width: parent.width
@@ -115,18 +123,8 @@ Item {
         hoverEnabled: true
         cursorShape: uiVisible ? Qt.ArrowCursor : Qt.BlankCursor
         drag.filterChildren: true
-        onPressed: {
-            seenPositionChange = true;
-            uiVisible = true;
-            fadeoutTimer.restart();
-        }
-        onPositionChanged: {
-            uiVisible = true;
-            seenPositionChange = true;
-            if (!blockUI) {
-                fadeoutTimer.restart();
-            }
-        }
+        onPressed: revealUi()
+        onPositionChanged: revealUi()
         onUiVisibleChanged: {
             if (uiVisible) {
                 Window.window.requestActivate();

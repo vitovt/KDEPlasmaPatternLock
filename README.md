@@ -4,6 +4,11 @@ A KDE Plasma 6 lock screen PIN fallback for touchscreen systems where the virtua
 
 This project is tested only on KDE Neon. It installs a per-user Plasma shell override and adds a small PAM helper so the lock screen can accept a numeric `pin:` token while normal password unlock remains available.
 
+### Screenshots
+<img width="360" alt="KDE Lock screen with Padlock image 1" src="screenshots/screenshot01.png"> <img width="360" alt="KDE Lock screen with Padlock image 2" src="screenshots/screenshot02.png">
+<img width="360" alt="KDE Lock screen with PIN code input block" src="screenshots/screenshot03.png">
+
+
 ## Status
 
 Experimental. Use it only if you are comfortable recovering your Plasma lock screen configuration from a TTY or another user account.

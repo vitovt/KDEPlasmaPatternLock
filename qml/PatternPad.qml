@@ -11,18 +11,31 @@ Item {
 
     property string pattern: ""
     property int minLength: 4
+
+    // Draw permanent lines between pattern nodes already connected in the gesture.
+    property bool showConnectionLines: true
+
+    // Draw a temporary line from the last selected node to the current finger position.
+    property bool showFingerLine: true
+
+    // Highlight every node that is currently part of the gesture.
+    property bool showSelectedNodes: true
+
     /* BIG PADS        */
     /*property int nodeSize: 92
     property int nodeSpacing: 76*/
     /* SMALL PADS      */
-    property int nodeSize: 32
+    property int nodeSize: 64
     property int nodeSpacing: 142
+    property real pointerX: 0
+    property real pointerY: 0
+    property bool pointerActive: false
 
     signal closed()
     signal done(string token)
 
-    implicitWidth: 450
-    implicitHeight: 525
+    implicitWidth: 540
+    implicitHeight: 630
 
     function digitAt(pointX, pointY) {
         for (let index = 0; index < 9; index++) {
@@ -42,15 +55,31 @@ Item {
     }
 
     function addDigit(digit) {
-        if (digit !== "" && pattern.indexOf(digit) === -1) {
+        if (digit !== "" && digit !== pattern.charAt(pattern.length - 1)) {
             pattern += digit;
+            patternCanvas.requestPaint();
         }
     }
 
+    function nodeCenter(digit) {
+        const index = Number(digit) - 1;
+        const column = index % 3;
+        const row = Math.floor(index / 3);
+
+        return Qt.point(
+            column * (nodeSize + nodeSpacing) + nodeSize / 2,
+            row * (nodeSize + nodeSpacing) + nodeSize / 2
+        );
+    }
+
     function submitPattern() {
+        pointerActive = false;
+        patternCanvas.requestPaint();
+
         if (pattern.length >= minLength) {
             done("pin:" + pattern);
             pattern = "";
+            patternCanvas.requestPaint();
         }
     }
 
@@ -96,15 +125,53 @@ Item {
             Layout.preferredHeight: gridSize
             Layout.alignment: Qt.AlignHCenter
 
+            Canvas {
+                id: patternCanvas
+
+                anchors.fill: parent
+                z: 0
+
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    ctx.lineWidth = Math.max(4, root.nodeSize / 8);
+                    ctx.lineCap = "round";
+                    ctx.lineJoin = "round";
+                    ctx.strokeStyle = "#ccffffff";
+
+                    if (root.showConnectionLines && root.pattern.length > 1) {
+                        ctx.beginPath();
+                        let point = root.nodeCenter(root.pattern.charAt(0));
+                        ctx.moveTo(point.x, point.y);
+
+                        for (let index = 1; index < root.pattern.length; index++) {
+                            point = root.nodeCenter(root.pattern.charAt(index));
+                            ctx.lineTo(point.x, point.y);
+                        }
+
+                        ctx.stroke();
+                    }
+
+                    if (root.showFingerLine && root.pointerActive && root.pattern.length > 0) {
+                        const lastPoint = root.nodeCenter(root.pattern.charAt(root.pattern.length - 1));
+                        ctx.beginPath();
+                        ctx.moveTo(lastPoint.x, lastPoint.y);
+                        ctx.lineTo(root.pointerX, root.pointerY);
+                        ctx.stroke();
+                    }
+                }
+            }
+
             Repeater {
                 model: 9
 
                 Rectangle {
                     readonly property string digit: String(index + 1)
-                    readonly property bool selected: root.pattern.indexOf(digit) !== -1
+                    readonly property bool selected: root.showSelectedNodes && root.pattern.indexOf(digit) !== -1
 
                     width: root.nodeSize
                     height: root.nodeSize
+                    z: 1
                     radius: width / 2
                     x: (index % 3) * (root.nodeSize + root.nodeSpacing)
                     y: Math.floor(index / 3) * (root.nodeSize + root.nodeSpacing)
@@ -121,15 +188,27 @@ Item {
 
             MouseArea {
                 anchors.fill: parent
+                z: 2
                 onPressed: function (mouse) {
                     root.pattern = "";
+                    root.pointerX = mouse.x;
+                    root.pointerY = mouse.y;
+                    root.pointerActive = true;
                     root.addDigit(root.digitAt(mouse.x, mouse.y));
+                    patternCanvas.requestPaint();
                 }
                 onPositionChanged: function (mouse) {
+                    root.pointerX = mouse.x;
+                    root.pointerY = mouse.y;
                     root.addDigit(root.digitAt(mouse.x, mouse.y));
+                    patternCanvas.requestPaint();
                 }
                 onReleased: root.submitPattern()
-                onCanceled: root.pattern = ""
+                onCanceled: {
+                    root.pattern = "";
+                    root.pointerActive = false;
+                    patternCanvas.requestPaint();
+                }
             }
         }
 

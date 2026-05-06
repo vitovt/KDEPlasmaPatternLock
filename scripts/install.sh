@@ -147,6 +147,8 @@ install_ui() {
     cp -a "$SYSTEM_SHELL_DIR" "$UI_PARENT/"
     install -m 0644 "${REPO_ROOT}/qml/PinPad.qml" \
         "${UI_TARGET}/contents/lockscreen/PinPad.qml"
+    install -m 0644 "${REPO_ROOT}/qml/PatternPad.qml" \
+        "${UI_TARGET}/contents/lockscreen/PatternPad.qml"
     install -m 0644 "${REPO_ROOT}/qml/LockScreenUi.qml" \
         "${UI_TARGET}/contents/lockscreen/LockScreenUi.qml"
     printf 'installed-by=%s\n' "$APP_NAME" >"${UI_TARGET}/.kde-pin-lock-installed"

@@ -13,7 +13,8 @@ Experimental. Use it only if you are comfortable recovering your Plasma lock scr
 ```text
 qml/
   PinPad.qml          # QML keypad component
-  LockScreenUi.qml    # bundled KDE Neon Plasma 6 lock screen with PinPad added
+  PatternPad.qml      # swipe pattern component, also emits pin tokens
+  LockScreenUi.qml    # bundled KDE Neon Plasma 6 lock screen with PatternPad added
 patches/
   LockScreenUi_001.patch
 scripts/
@@ -45,6 +46,8 @@ Options:
 ```
 
 The installer will copy the UI override to `~/.local/share/plasma/shells/org.kde.plasma.desktop`, install commands under `/usr/local/bin`, create backups, and ask before changing PAM unless `--force-pam-installation` is used.
+
+The bundled lock screen uses `PatternPad` by default. To switch back to tap input, edit the installed `LockScreenUi.qml` in your home directory and replace `PatternPad` with `PinPad`.
 
 Set or update a PIN later with:
 

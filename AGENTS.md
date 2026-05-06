@@ -5,7 +5,8 @@
 This repository contains a KDE Plasma 6 lock screen PIN fallback prototype.
 
 - `qml/PinPad.qml` is the reusable QML keypad component. Keep UI behavior and token emission here.
-- `qml/LockScreenUi.qml` is the bundled KDE Neon Plasma 6 lock screen file with `PinPad` added.
+- `qml/PatternPad.qml` is the reusable swipe-pattern component. It still emits `pin:<digits>`.
+- `qml/LockScreenUi.qml` is the bundled KDE Neon Plasma 6 lock screen file with `PatternPad` added.
 - `patches/LockScreenUi_001.patch` records the lock screen insertion as a small diff.
 - `docs/manual-install.md` documents the current manual installation and PAM helper setup.
 - `scripts/` is reserved for the installer, uninstaller, and helper commands.
@@ -17,12 +18,12 @@ There is no generated source tree, build directory, or automated test directory 
 
 There is no compiled build step.
 
-- `qmlscene qml/PinPad.qml` previews the QML component when Qt tooling is installed.
+- `qmlscene qml/PinPad.qml` and `qmlscene qml/PatternPad.qml` preview the QML components when Qt tooling is installed.
 - `bash -n scripts/install.sh scripts/uninstall.sh` checks shell script syntax.
 - `python3 -m py_compile scripts/kde-pin-auth scripts/kde-pin-set` checks Python helper syntax.
 - `bash -n scripts/kde-pin-test` checks the PIN test command syntax.
 - `patch --dry-run -d /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen -p0 < patches/LockScreenUi_001.patch` checks whether the lock screen patch applies cleanly.
-- `cp qml/PinPad.qml ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/PinPad.qml` updates the keypad in a local Plasma shell override.
+- `cp qml/PinPad.qml qml/PatternPad.qml ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/` updates the input pads in a local Plasma shell override.
 
 After changing lock screen files, restart the Plasma session or test in a disposable user account before relying on the modified lock screen.
 

@@ -331,15 +331,19 @@ Item {
             }
         }
 
-        PinPad {
+        // Switch between PatternPad and PinPad here.
+        // PatternPad is centered for swipe input; PinPad should use the footer anchors below.
+        PatternPad {
             id: pinPad
             z: 2
 
             visible: lockScreenRoot.uiVisible && mainStack.depth === 1 && !graceLockTimer.running && !lockScreenRoot.pinPadDismissed
 
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: footer.top
-            anchors.bottomMargin: Kirigami.Units.largeSpacing
+            anchors.centerIn: parent
+            // For PinPad, replace anchors.centerIn with:
+            // anchors.horizontalCenter: parent.horizontalCenter
+            // anchors.bottom: footer.top
+            // anchors.bottomMargin: Kirigami.Units.largeSpacing
 
             onClosed: lockScreenRoot.pinPadDismissed = true
 

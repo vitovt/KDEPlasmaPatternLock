@@ -17,6 +17,8 @@ Copy the PIN pad component into the lock screen folder:
 ```sh
 cp qml/PinPad.qml \
   ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/PinPad.qml
+cp qml/PatternPad.qml \
+  ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/PatternPad.qml
 ```
 
 Copy the bundled Plasma 6 lock screen file:
@@ -25,6 +27,8 @@ Copy the bundled Plasma 6 lock screen file:
 cp qml/LockScreenUi.qml \
   ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreenUi.qml
 ```
+
+The bundled lock screen uses `PatternPad` by default. Replace `PatternPad` with `PinPad` in the installed `LockScreenUi.qml` to switch back to tap input.
 
 ## 2. Install the commands
 

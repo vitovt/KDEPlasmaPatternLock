@@ -12,10 +12,11 @@ Item {
     property string pin: ""
     property int minLength: 4
 
+    signal closed()
     signal done(string token)
 
     implicitWidth: 220
-    implicitHeight: 300
+    implicitHeight: 330
 
     Rectangle {
         anchors.fill: parent
@@ -28,6 +29,27 @@ Item {
         anchors.fill: parent
         anchors.margins: 12
         spacing: 10
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 0
+
+            Item {
+                Layout.fillWidth: true
+            }
+
+            ToolButton {
+                Accessible.name: "Close PIN pad"
+                display: AbstractButton.IconOnly
+                icon.name: "window-close"
+                implicitWidth: 32
+                implicitHeight: 32
+                onClicked: {
+                    root.pin = "";
+                    root.closed();
+                }
+            }
+        }
 
         GridLayout {
             columns: 3

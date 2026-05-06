@@ -104,6 +104,7 @@ Item {
     MouseArea {
         id: lockScreenRoot
 
+        property bool pinPadDismissed: false
         property bool uiVisible: false
         property bool seenPositionChange: false
         property bool blockUI: containsMouse && (mainStack.depth > 1 || mainBlock.mainPasswordBox.text.length > 0 || inputPanel.keyboardActive)
@@ -134,6 +135,8 @@ Item {
                 fadeoutTimer.running = false;
             } else if (uiVisible) {
                 fadeoutTimer.restart();
+            } else {
+                pinPadDismissed = false;
             }
             authenticator.startAuthenticating();
         }
@@ -332,11 +335,13 @@ Item {
             id: pinPad
             z: 2
 
-            visible: lockScreenRoot.uiVisible && mainStack.depth === 1 && !graceLockTimer.running
+            visible: lockScreenRoot.uiVisible && mainStack.depth === 1 && !graceLockTimer.running && !lockScreenRoot.pinPadDismissed
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: footer.top
             anchors.bottomMargin: Kirigami.Units.largeSpacing
+
+            onClosed: lockScreenRoot.pinPadDismissed = true
 
             onDone: function (token) {
                 root.notification = "";

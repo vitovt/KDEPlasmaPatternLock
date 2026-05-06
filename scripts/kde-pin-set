@@ -123,13 +123,13 @@ def write_config(path, config):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             dump_config(config, handle)
-        os.chmod(tmp_path, 0o600)
+        os.chmod(tmp_path, 0o644)
         if os.geteuid() == 0 and path == CONFIG_PATH:
             os.chown(tmp_path, 0, 0)
         os.replace(tmp_path, path)
         if os.geteuid() == 0 and path == CONFIG_PATH:
             os.chown(path, 0, 0)
-            os.chmod(path, 0o600)
+            os.chmod(path, 0o644)
     except Exception:
         try:
             os.unlink(tmp_path)
@@ -148,7 +148,7 @@ def print_manual_instructions(path, config, read_limited):
             "Merge it with the existing users object instead of overwriting other users.",
             file=sys.stderr,
         )
-    print(f"Write this JSON to {path} as root:root with mode 0600.", file=sys.stderr)
+    print(f"Write this JSON to {path} as root:root with mode 0644.", file=sys.stderr)
     dump_config(config, sys.stdout)
 
 

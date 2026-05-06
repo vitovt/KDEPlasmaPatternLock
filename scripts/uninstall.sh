@@ -195,6 +195,7 @@ main() {
     restore_ui
     restore_or_remove_command /usr/local/bin/kde-pin-auth
     restore_or_remove_command /usr/local/bin/kde-pin-set
+    restore_or_remove_command /usr/local/bin/kde-pin-test
     remove_pam_line
     remove_config
 }

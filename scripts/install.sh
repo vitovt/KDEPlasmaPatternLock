@@ -154,9 +154,11 @@ install_commands() {
     require_sudo
     backup_path "/usr/local/bin/kde-pin-auth"
     backup_path "/usr/local/bin/kde-pin-set"
+    backup_path "/usr/local/bin/kde-pin-test"
 
     as_root install -m 0755 "${REPO_ROOT}/scripts/kde-pin-auth" /usr/local/bin/kde-pin-auth
     as_root install -m 0755 "${REPO_ROOT}/scripts/kde-pin-set" /usr/local/bin/kde-pin-set
+    as_root install -m 0755 "${REPO_ROOT}/scripts/kde-pin-test" /usr/local/bin/kde-pin-test
 }
 
 select_pam_file() {
@@ -251,6 +253,13 @@ run_pin_setup() {
     as_root /usr/local/bin/kde-pin-set --user "$INSTALL_USER"
 }
 
+fix_config_permissions() {
+    if as_root test -f "$CONFIG_PATH"; then
+        as_root chown root:root "$CONFIG_PATH"
+        as_root chmod 0644 "$CONFIG_PATH"
+    fi
+}
+
 write_state() {
     mkdir -p "$STATE_DIR"
     chmod 700 "$STATE_DIR"
@@ -280,6 +289,7 @@ main() {
     install_ui
     install_commands
     run_pin_setup
+    fix_config_permissions
     install_pam_line
     write_state
 

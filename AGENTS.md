@@ -20,6 +20,7 @@ There is no compiled build step.
 - `qmlscene qml/PinPad.qml` previews the QML component when Qt tooling is installed.
 - `bash -n scripts/install.sh scripts/uninstall.sh` checks shell script syntax.
 - `python3 -m py_compile scripts/kde-pin-auth scripts/kde-pin-set` checks Python helper syntax.
+- `bash -n scripts/kde-pin-test` checks the PIN test command syntax.
 - `patch --dry-run -d /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen -p0 < patches/LockScreenUi_001.patch` checks whether the lock screen patch applies cleanly.
 - `cp qml/PinPad.qml ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/PinPad.qml` updates the keypad in a local Plasma shell override.
 

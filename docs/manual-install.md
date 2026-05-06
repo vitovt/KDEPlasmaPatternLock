@@ -33,6 +33,7 @@ Install the helper and setup command:
 ```sh
 sudo install -m 0755 scripts/kde-pin-auth /usr/local/bin/kde-pin-auth
 sudo install -m 0755 scripts/kde-pin-set /usr/local/bin/kde-pin-set
+sudo install -m 0755 scripts/kde-pin-test /usr/local/bin/kde-pin-test
 ```
 
 `kde-pin-auth` reads the PAM token from stdin and accepts only values with the `pin:` prefix.
@@ -49,10 +50,17 @@ The PIN database should be owned by root:
 
 ```sh
 sudo chown root:root /etc/kde-pin-auth.json
-sudo chmod 0600 /etc/kde-pin-auth.json
+sudo chmod 0644 /etc/kde-pin-auth.json
 ```
 
-The current UI accepts digits `1-9`, requires at least four digits, and does not allow repeated digits.
+The current script helper runs as the desktop user under `kscreenlocker`, so the config must be readable by that process. This exposes salted PIN hashes to local users; use this as a convenience fallback, not a strong authentication replacement. The current UI accepts digits `1-9`, requires at least four digits, and does not allow repeated digits.
+
+Test the current system settings:
+
+```sh
+kde-pin-test
+echo "1234" | kde-pin-test
+```
 
 ## 4. Configure PAM
 

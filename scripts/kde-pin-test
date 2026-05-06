@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+#
+# SPDX-License-Identifier: GPL-3.0-only
+
+set -euo pipefail
+
+AUTH_COMMAND="/usr/local/bin/kde-pin-auth"
+CONFIG_PATH="/etc/kde-pin-auth.json"
+TEST_USER="${SUDO_USER:-${USER:-$(id -un)}}"
+
+usage() {
+    cat <<USAGE
+Usage: kde-pin-test [options]
+
+Read a PIN from stdin and test it against the installed system settings.
+
+Options:
+  --user USER       Test PIN for USER. Defaults to the current user
+  --auth-command PATH
+                    Auth helper to run. Defaults to /usr/local/bin/kde-pin-auth
+  --config PATH     Config file to inspect. Defaults to /etc/kde-pin-auth.json
+  -h, --help        Show this help
+
+Examples:
+  kde-pin-test
+  echo "1234" | kde-pin-test
+USAGE
+}
+
+die() {
+    printf 'kde-pin-test: %s\n' "$*" >&2
+    exit 2
+}
+
+parse_args() {
+    while (($#)); do
+        case "$1" in
+            --user)
+                shift
+                (($#)) || die "--user requires a value"
+                TEST_USER="$1"
+                ;;
+            --auth-command)
+                shift
+                (($#)) || die "--auth-command requires a value"
+                AUTH_COMMAND="$1"
+                ;;
+            --config)
+                shift
+                (($#)) || die "--config requires a value"
+                CONFIG_PATH="$1"
+                ;;
+            -h|--help)
+                usage
+                exit 0
+                ;;
+            *) die "unknown option: $1" ;;
+        esac
+        shift
+    done
+}
+
+check_config_metadata() {
+    local uid mode
+
+    [[ -f "$CONFIG_PATH" ]] || die "config does not exist: $CONFIG_PATH"
+
+    uid="$(stat -c '%u' "$CONFIG_PATH")"
+    mode="$(stat -c '%a' "$CONFIG_PATH")"
+
+    if [[ "$CONFIG_PATH" == "/etc/kde-pin-auth.json" ]]; then
+        if [[ "$uid" != "0" ]]; then
+            printf 'kde-pin-test: warning: %s is not owned by root\n' "$CONFIG_PATH" >&2
+        fi
+
+        if (( (8#$mode & 8#077) != 0 )); then
+            printf 'kde-pin-test: warning: %s is readable by group/other users; current mode is %s\n' "$CONFIG_PATH" "$mode" >&2
+        fi
+    fi
+}
+
+read_pin() {
+    if [[ -t 0 ]]; then
+        printf 'PIN: '
+    fi
+
+    if ! IFS= read -r PIN; then
+        [[ -n "${PIN:-}" ]] || die "no PIN provided"
+    fi
+    [[ -n "$PIN" ]] || die "no PIN provided"
+}
+
+run_auth() {
+    printf 'pin:%s\0' "$PIN" | env PAM_USER="$TEST_USER" "$AUTH_COMMAND"
+}
+
+main() {
+    parse_args "$@"
+    [[ -x "$AUTH_COMMAND" ]] || die "auth helper is not executable: $AUTH_COMMAND"
+    command -v stat >/dev/null 2>&1 || die "required command not found: stat"
+
+    check_config_metadata
+    read_pin
+
+    if run_auth; then
+        printf 'PIN accepted for user %s.\n' "$TEST_USER"
+    else
+        printf 'PIN rejected for user %s.\n' "$TEST_USER"
+        return 1
+    fi
+}
+
+main "$@"

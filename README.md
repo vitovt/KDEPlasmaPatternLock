@@ -21,6 +21,7 @@ scripts/
   uninstall.sh        # uninstaller
   kde-pin-auth        # PAM helper
   kde-pin-set         # PIN setup command
+  kde-pin-test        # installed settings test command
 docs/
   manual-install.md
 packaging/
@@ -51,6 +52,13 @@ Set or update a PIN later with:
 sudo kde-pin-set --user "$USER"
 ```
 
+Test the installed helper and system config with:
+
+```sh
+kde-pin-test
+echo "1234" | kde-pin-test
+```
+
 Uninstall with:
 
 ```sh
@@ -63,7 +71,12 @@ See [docs/manual-install.md](docs/manual-install.md). Manual setup is useful for
 
 ## Security Notice
 
-This is a convenience unlock method, not a replacement for a strong password. A short numeric PIN is weaker than your login password. Keep normal password unlock enabled and use this at your own risk.
+This is a convenience unlock method, not a replacement for a strong password. A short numeric PIN is weaker than your login password, and the current script helper requires `/etc/kde-pin-auth.json` to be readable by the lock screen process. Keep normal password unlock enabled and use this at your own risk.
+
+## TODO
+
+- Rewrite helpers in Go so the auth helper can use a setuid binary and keep the PIN config private.
+- Make a `.deb` installer for more convenient setup on Kubuntu and KDE Neon.
 
 ## License
 

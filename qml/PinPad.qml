@@ -9,10 +9,10 @@ import QtQuick.Layouts
 Item {
     id: root
 
-    signal done(string token)
-
     property string pin: ""
     property int minLength: 4
+
+    signal done(string token)
 
     implicitWidth: 220
     implicitHeight: 300
@@ -42,12 +42,10 @@ Item {
                     text: String(index + 1)
                     Layout.preferredWidth: 56
                     Layout.preferredHeight: 56
-
                     onClicked: {
-                        const digit = String(index + 1)
-                        if (root.pin.indexOf(digit) === -1) {
-                            root.pin += digit
-                        }
+                        const digit = String(index + 1);
+                        if (root.pin.indexOf(digit) === -1)
+                            root.pin += digit;
                     }
                 }
             }
@@ -73,8 +71,8 @@ Item {
                 text: "OK"
                 enabled: root.pin.length >= root.minLength
                 onClicked: {
-                    root.done("pin:" + root.pin)
-                    root.pin = ""
+                    root.done("pin:" + root.pin);
+                    root.pin = "";
                 }
             }
         }

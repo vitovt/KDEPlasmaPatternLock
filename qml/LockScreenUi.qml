@@ -32,7 +32,7 @@ Item {
         } else if (root.notification.includes(msg)) {
             root.notificationRepeated();
         } else {
-            root.notification += "\n" + msg
+            root.notification += "\n" + msg;
         }
     }
 
@@ -56,12 +56,9 @@ Item {
             if (authenticator.hadPrompt) {
                 Qt.quit();
             } else {
-                mainStack.replace(null, Qt.resolvedUrl("NoPasswordUnlock.qml"),
-                    {
-                        userListModel: users
-                    },
-                    StackView.Immediate,
-                );
+                mainStack.replace(null, Qt.resolvedUrl("NoPasswordUnlock.qml"), {
+                    userListModel: users
+                }, StackView.Immediate);
                 mainStack.forceActiveFocus();
             }
         }
@@ -118,7 +115,7 @@ Item {
         hoverEnabled: true
         cursorShape: uiVisible ? Qt.ArrowCursor : Qt.BlankCursor
         drag.filterChildren: true
-        onPressed: uiVisible = true;
+        onPressed: uiVisible = true
         onPositionChanged: {
             uiVisible = seenPositionChange;
             seenPositionChange = true;
@@ -194,7 +191,7 @@ Item {
             duration: Kirigami.Units.veryLongDuration * 2
         }
 
-        Component.onCompleted: launchAnimation.start();
+        Component.onCompleted: launchAnimation.start()
 
         WallpaperFader {
             anchors.fill: parent
@@ -215,7 +212,7 @@ Item {
             verticalOffset: 0.8
             samples: 15
             spread: 0.2
-            color : Qt.rgba(0, 0, 0, 0.7)
+            color: Qt.rgba(0, 0, 0, 0.7)
             opacity: lockScreenRoot.uiVisible ? 0 : 1
             Behavior on opacity {
                 OpacityAnimator {
@@ -230,7 +227,7 @@ Item {
             property Item shadow: clockShadow
             visible: y > 0 && config.alwaysShowClock
             anchors.horizontalCenter: parent.horizontalCenter
-            y: (mainBlock.userList.y + mainStack.y)/2 - height/2
+            y: (mainBlock.userList.y + mainStack.y) / 2 - height / 2
             Layout.alignment: Qt.AlignBaseline
         }
 
@@ -241,10 +238,8 @@ Item {
                 users.append({
                     name: kscreenlocker_userName,
                     realName: kscreenlocker_userName,
-                    icon: kscreenlocker_userImage !== ""
-                          ? "file://" + kscreenlocker_userImage.split("/").map(encodeURIComponent).join("/")
-                          : "",
-                })
+                    icon: kscreenlocker_userImage !== "" ? "file://" + kscreenlocker_userImage.split("/").map(encodeURIComponent).join("/") : ""
+                });
             }
         }
 
@@ -278,7 +273,6 @@ Item {
                 }
                 userListModel: users
 
-
                 notificationMessage: {
                     const parts = [];
                     if (capsLockState.locked) {
@@ -291,7 +285,7 @@ Item {
                 }
 
                 onPasswordResult: password => {
-                    authenticator.respond(password)
+                    authenticator.respond(password);
                 }
 
                 actionItems: [
@@ -331,19 +325,17 @@ Item {
             id: pinPad
             z: 2
 
-            visible: lockScreenRoot.uiVisible
-                     && mainStack.depth === 1
-                     && !graceLockTimer.running
+            visible: lockScreenRoot.uiVisible && mainStack.depth === 1 && !graceLockTimer.running
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottom: footer.top
             anchors.bottomMargin: Kirigami.Units.largeSpacing
 
-            onDone: function(token) {
-                root.notification = ""
-                lockScreenRoot.uiVisible = true
-                authenticator.startAuthenticating()
-                authenticator.respond(token)
+            onDone: function (token) {
+                root.notification = "";
+                lockScreenRoot.uiVisible = true;
+                authenticator.startAuthenticating();
+                authenticator.respond(token);
             }
         }
 
@@ -395,7 +387,7 @@ Item {
                     // Otherwise the password field loses focus and virtual keyboard
                     // keystrokes get eaten
                     mainBlock.mainPasswordBox.forceActiveFocus();
-                    inputPanel.showHide()
+                    inputPanel.showHide();
                 }
 
                 visible: inputPanel.status === Loader.Ready

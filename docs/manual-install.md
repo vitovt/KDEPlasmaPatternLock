@@ -32,7 +32,7 @@ The bundled lock screen uses `PatternPad` by default. Replace `PatternPad` with 
 
 ## 2. Install the commands
 
-Install the helper and setup command:
+Install the helper and setup commands as root. Use `sudo` or open a root shell with `su`; the commands are the same either way.
 
 ```sh
 sudo install -m 0755 scripts/kde-pin-auth /usr/local/bin/kde-pin-auth
@@ -44,10 +44,12 @@ sudo install -m 0755 scripts/kde-pin-test /usr/local/bin/kde-pin-test
 
 ## 3. Set a PIN
 
-Create or update the PIN database:
+Create or update the PIN database as root:
 
 ```sh
 sudo kde-pin-set --user "$USER"
+# or:
+su -c "kde-pin-set --user $USER"
 ```
 
 The PIN database should be owned by root:
@@ -80,4 +82,11 @@ Add this line before the normal password modules. On KDE Neon, the working proto
 
 This PIN unlock method is a convenience fallback for touchscreen systems where the virtual keyboard is unavailable. It is weaker than a normal password. Keep normal password unlock enabled and test changes before depending on the lock screen.
 
-Run `scripts/install.sh` and `scripts/uninstall.sh` as the normal desktop user, not with `sudo`; they request elevated privileges only for system files.
+The automated installer is split into two parts:
+
+```sh
+./scripts/install-user.sh
+su -c "./scripts/install-system.sh --user $USER"
+```
+
+`scripts/install.sh` is a convenience wrapper around both parts and supports either `sudo` or `su` for the system phase. After the system phase has been installed by an administrator, the desktop user can rerun `scripts/install-user.sh` independently to refresh only `~/.local` lock screen files.

@@ -23,8 +23,12 @@ qml/
 patches/
   LockScreenUi_001.patch
 scripts/
-  install.sh          # installer
-  uninstall.sh        # uninstaller
+  install.sh          # interactive wrapper for user and system install
+  install-user.sh     # installs only the per-user QML override
+  install-system.sh   # installs only root-owned helpers, PIN config, and PAM
+  uninstall.sh        # interactive wrapper for user and system uninstall
+  uninstall-user.sh   # removes only the per-user QML override
+  uninstall-system.sh # removes only root-owned helpers and PAM changes
   kde-pin-auth        # PAM helper
   kde-pin-set         # PIN setup command
   kde-pin-test        # installed settings test command
@@ -36,7 +40,7 @@ packaging/
 
 ## Installation
 
-Run the installer as your normal desktop user, without `sudo`. It confirms each step interactively and asks for `sudo` only after you approve a step that changes `/usr/local/bin`, `/etc/kde-pin-auth.json`, or PAM.
+Run the wrapper as your normal desktop user, without `sudo`. It confirms the user-level and system-level phases separately. If the system phase is selected, it can use either `sudo` or `su`; if neither path is approved, it prints the command an administrator should run.
 
 ```sh
 ./scripts/install.sh
@@ -48,16 +52,32 @@ Options:
 ./scripts/install.sh --skip-pin-setup
 ./scripts/install.sh --force-ui-installation
 ./scripts/install.sh --force-pam-installation
+./scripts/install.sh --system-only --user "$USER"
+./scripts/install.sh --user-only
 ```
 
-The installer will copy the UI override to `~/.local/share/plasma/shells/org.kde.plasma.desktop`, install commands under `/usr/local/bin`, create backups, and ask before changing PAM unless `--force-pam-installation` is used.
+The user phase copies the UI override to `~/.local/share/plasma/shells/org.kde.plasma.desktop`. The system phase installs commands under `/usr/local/bin`, updates `/etc/kde-pin-auth.json`, changes PAM, and writes state under `/var/lib/kde-plasma-pattern-lock`.
+
+If your account cannot use `sudo`, ask an administrator to run the system phase once:
+
+```sh
+su -c "./scripts/install-system.sh --user $USER"
+```
+
+After that, the desktop user can reinstall only the local lock screen files at any time:
+
+```sh
+./scripts/install-user.sh
+```
 
 The bundled lock screen uses `PatternPad` by default. To switch back to tap input, edit the installed `LockScreenUi.qml` in your home directory and replace `PatternPad` with `PinPad`.
 
-Set or update a PIN later with:
+PIN setup remains an administrator action for now. Set or update a PIN later with:
 
 ```sh
 sudo kde-pin-set --user "$USER"
+# or:
+su -c "kde-pin-set --user $USER"
 ```
 
 Test the installed helper and system config with:
@@ -72,6 +92,8 @@ Uninstall with:
 ```sh
 ./scripts/uninstall.sh
 ```
+
+Use `./scripts/uninstall-user.sh` to remove only the home-directory UI override, or ask an administrator to run `./scripts/uninstall-system.sh` for system files and PAM cleanup.
 
 ## Manual Installation
 

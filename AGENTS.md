@@ -9,7 +9,7 @@ This repository contains a KDE Plasma 6 lock screen PIN fallback prototype.
 - `qml/LockScreenUi.qml` is the bundled KDE Neon Plasma 6 lock screen file with `PatternPad` added.
 - `patches/LockScreenUi_001.patch` records the lock screen insertion as a small diff.
 - `docs/manual-install.md` documents the current manual installation and PAM helper setup.
-- `scripts/` is reserved for the installer, uninstaller, and helper commands.
+- `scripts/` contains wrapper installers plus separate user/system install and uninstall commands.
 - `README.md` is the short project overview.
 
 There is no generated source tree, build directory, or automated test directory yet.
@@ -19,7 +19,7 @@ There is no generated source tree, build directory, or automated test directory 
 There is no compiled build step.
 
 - `qmlscene qml/PinPad.qml` and `qmlscene qml/PatternPad.qml` preview the QML components when Qt tooling is installed.
-- `bash -n scripts/install.sh scripts/uninstall.sh` checks shell script syntax.
+- `bash -n scripts/install.sh scripts/install-user.sh scripts/install-system.sh scripts/uninstall.sh scripts/uninstall-user.sh scripts/uninstall-system.sh scripts/kde-pin-test` checks shell script syntax.
 - `python3 -m py_compile scripts/kde-pin-auth scripts/kde-pin-set` checks Python helper syntax.
 - `bash -n scripts/kde-pin-test` checks the PIN test command syntax.
 - `patch --dry-run -d /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen -p0 < patches/LockScreenUi_001.patch` checks whether the lock screen patch applies cleanly.

@@ -36,6 +36,12 @@ Item {
         }
     }
 
+    function submitCredential(credential) {
+        root.notification = "";
+        authenticator.startAuthenticating();
+        authenticator.respond(credential);
+    }
+
     Kirigami.Theme.inherit: false
     Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
 
@@ -138,7 +144,6 @@ Item {
             } else {
                 pinPadDismissed = false;
             }
-            authenticator.startAuthenticating();
         }
         onBlockUIChanged: {
             if (blockUI) {
@@ -295,7 +300,7 @@ Item {
                 }
 
                 onPasswordResult: password => {
-                    authenticator.respond(password);
+                    lockScreenUi.submitCredential(password);
                 }
 
                 actionItems: [
@@ -348,10 +353,8 @@ Item {
             onClosed: lockScreenRoot.pinPadDismissed = true
 
             onDone: function (token) {
-                root.notification = "";
                 lockScreenRoot.uiVisible = true;
-                authenticator.startAuthenticating();
-                authenticator.respond(token);
+                lockScreenUi.submitCredential(token);
             }
         }
 

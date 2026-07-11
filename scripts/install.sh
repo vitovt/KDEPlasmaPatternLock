@@ -6,7 +6,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 
-FORCE_UI=false
+USER_ACTION=""
+ASSUME_YES=false
 FORCE_PAM=false
 SKIP_PIN_SETUP=false
 SYSTEM_ONLY=false
@@ -22,10 +23,21 @@ Options:
   --user-only               Run only the current user's QML installer
   --skip-pin-setup          Do not run kde-pin-set during system installation
   --user USER               Desktop user for system PIN setup
-  --force-ui-installation   Replace an existing user Plasma shell override
+  --check-ui                Check whether the user UI override needs refresh
+  --show-ui-diff            Show KDE and candidate lock screen differences
+  --update-ui               Refresh the user UI only when changes are detected
+  --force-ui-reinstall      Rebuild and replace the user UI override
+  --yes                     Confirm the selected user UI action automatically
   --force-pam-installation  Edit PAM without prompting inside system installer
   -h, --help                Show this help
 USAGE
+}
+
+set_user_action() {
+    if [[ -n "$USER_ACTION" ]]; then
+        die "select only one user UI action"
+    fi
+    USER_ACTION="$1"
 }
 
 die() {
@@ -57,7 +69,11 @@ parse_args() {
                 (($#)) || die "--user requires a value"
                 INSTALL_USER="$1"
                 ;;
-            --force-ui-installation) FORCE_UI=true ;;
+            --check-ui) set_user_action --check ;;
+            --show-ui-diff) set_user_action --show-diff ;;
+            --update-ui) set_user_action --update ;;
+            --force-ui-reinstall) set_user_action --force-reinstall ;;
+            --yes) ASSUME_YES=true ;;
             --force-pam-installation) FORCE_PAM=true ;;
             -h|--help)
                 usage
@@ -70,6 +86,9 @@ parse_args() {
 
     if [[ "$SYSTEM_ONLY" == true && "$USER_ONLY" == true ]]; then
         die "--system-only and --user-only cannot be used together"
+    fi
+    if [[ "$ASSUME_YES" == true && ( "$USER_ACTION" == "--check" || "$USER_ACTION" == "--show-diff" ) ]]; then
+        die "--yes is not meaningful with a read-only UI action"
     fi
 }
 
@@ -123,19 +142,22 @@ run_system_install() {
 
 run_user_install() {
     local args=()
-    [[ "$FORCE_UI" == true ]] && args+=("--force-ui-installation")
+    [[ -n "$USER_ACTION" ]] && args+=("$USER_ACTION")
+    [[ "$ASSUME_YES" == true ]] && args+=("--yes")
     "${SCRIPT_DIR}/install-user.sh" "${args[@]}"
 }
 
 main() {
     parse_args "$@"
 
-    if [[ "$USER_ONLY" != true ]] && confirm "Install system files and PAM helper now?"; then
+    if [[ "$USER_ONLY" != true && -z "$USER_ACTION" ]] && confirm "Install system files and PAM helper now?"; then
         run_system_install
     fi
 
-    if [[ "$SYSTEM_ONLY" != true ]] && confirm "Install local lock screen UI for the current user?"; then
-        run_user_install
+    if [[ "$SYSTEM_ONLY" != true ]]; then
+        if [[ -n "$USER_ACTION" ]] || confirm "Install local lock screen UI for the current user?"; then
+            run_user_install
+        fi
     fi
 
     printf 'Installer finished.\n'

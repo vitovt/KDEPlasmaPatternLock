@@ -1,0 +1,98 @@
+--- LockScreenUi.qml
++++ LockScreenUi.qml
+@@ -36,6 +36,12 @@
+         }
+     }
+ 
++    function submitCredential(credential) {
++        root.notification = "";
++        authenticator.startAuthenticating();
++        authenticator.respond(credential);
++    }
++
+     Kirigami.Theme.inherit: false
+     Kirigami.Theme.colorSet: Kirigami.Theme.Complementary
+ 
+@@ -107,6 +113,7 @@
+     MouseArea {
+         id: lockScreenRoot
+ 
++        property bool pinPadDismissed: false
+         property bool uiVisible: false
+         property bool seenPositionChange: false
+         property bool blockUI: containsMouse && (mainStack.depth > 1 || mainBlock.mainPasswordBox.text.length > 0 || inputPanel.keyboardActive)
+@@ -118,10 +125,14 @@
+         hoverEnabled: true
+         cursorShape: uiVisible ? Qt.ArrowCursor : Qt.BlankCursor
+         drag.filterChildren: true
+-        onPressed: uiVisible = true;
+-        onPositionChanged: {
+-            uiVisible = seenPositionChange;
++        onPressed: revealUi()
++        onPositionChanged: revealUi()
++        function revealUi() {
+             seenPositionChange = true;
++            uiVisible = true;
++            if (!blockUI) {
++                fadeoutTimer.restart();
++            }
+         }
+         onUiVisibleChanged: {
+             if (uiVisible) {
+@@ -132,8 +143,9 @@
+                 fadeoutTimer.running = false;
+             } else if (uiVisible) {
+                 fadeoutTimer.restart();
++            } else {
++                pinPadDismissed = false;
+             }
+-            authenticator.startAuthenticating();
+         }
+         onBlockUIChanged: {
+             if (blockUI) {
+@@ -144,7 +156,9 @@
+             }
+         }
+         onExited: {
+-            uiVisible = false;
++            if (!blockUI) {
++                fadeoutTimer.restart();
++            }
+         }
+         Keys.onEscapePressed: {
+             // If the escape key is pressed, kscreenlocker will turn off the screen.
+@@ -291,7 +305,7 @@
+                 }
+ 
+                 onPasswordResult: password => {
+-                    authenticator.respond(password)
++                    lockScreenUi.submitCredential(password);
+                 }
+ 
+                 actionItems: [
+@@ -327,6 +341,25 @@
+             }
+         }
+ 
++        UnlockPad {
++            id: unlockPad
++            z: 2
++
++            visible: lockScreenRoot.uiVisible && mainStack.depth === 1 && !graceLockTimer.running && !lockScreenRoot.pinPadDismissed
++
++            anchors.horizontalCenter: parent.horizontalCenter
++            anchors.verticalCenter: centered ? parent.verticalCenter : undefined
++            anchors.bottom: centered ? undefined : footer.top
++            anchors.bottomMargin: centered ? 0 : Kirigami.Units.largeSpacing
++
++            onClosed: lockScreenRoot.pinPadDismissed = true
++
++            onDone: function (token) {
++                lockScreenRoot.uiVisible = true;
++                lockScreenUi.submitCredential(token);
++            }
++        }
++
+         VirtualKeyboardLoader {
+             id: inputPanel
+ 

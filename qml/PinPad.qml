@@ -11,6 +11,11 @@ Item {
 
     property string pin: ""
     property int minLength: 4
+    property int buttonSize: 56
+    property int buttonSpacing: 8
+    property int panelRadius: 16
+    property color panelColor: "#66000000"
+    property color panelBorderColor: "#44ffffff"
 
     signal closed()
     signal done(string token)
@@ -20,9 +25,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 16
-        color: "#66000000"
-        border.color: "#44ffffff"
+        radius: root.panelRadius
+        color: root.panelColor
+        border.color: root.panelBorderColor
     }
 
     ColumnLayout {
@@ -53,8 +58,8 @@ Item {
 
         GridLayout {
             columns: 3
-            rowSpacing: 8
-            columnSpacing: 8
+            rowSpacing: root.buttonSpacing
+            columnSpacing: root.buttonSpacing
             Layout.alignment: Qt.AlignHCenter
 
             Repeater {
@@ -62,8 +67,8 @@ Item {
 
                 Button {
                     text: String(index + 1)
-                    Layout.preferredWidth: 56
-                    Layout.preferredHeight: 56
+                    Layout.preferredWidth: root.buttonSize
+                    Layout.preferredHeight: root.buttonSize
                     onClicked: {
                         const digit = String(index + 1);
                         root.pin += digit;

@@ -60,7 +60,7 @@ resolve_install_user() {
     fi
 
     INSTALL_USER="${USER:-$(id -un)}"
-    INSTALL_HOME="$(getent passwd "$INSTALL_USER" | cut -d: -f6)"
+    INSTALL_HOME="${KDE_PATTERN_INSTALL_HOME:-$(getent passwd "$INSTALL_USER" | cut -d: -f6)}"
     [[ -n "$INSTALL_HOME" ]] || die "could not resolve home for $INSTALL_USER"
 
     UI_PARENT="${INSTALL_HOME}/.local/share/plasma/shells"
@@ -75,8 +75,13 @@ load_state() {
     [[ -f "$STATE_FILE" ]] || return 0
     while IFS='=' read -r key value; do
         case "$key" in
-            BACKUP_DIR)
+            ORIGINAL_BACKUP_DIR)
                 if [[ "$value" == "${STATE_DIR}/backups/"* ]]; then
+                    BACKUP_DIR="$value"
+                fi
+                ;;
+            BACKUP_DIR)
+                if [[ -z "${BACKUP_DIR:-}" && "$value" == "${STATE_DIR}/backups/"* ]]; then
                     BACKUP_DIR="$value"
                 fi
                 ;;
@@ -91,6 +96,10 @@ load_state() {
 
 restore_ui() {
     local backup="${BACKUP_DIR:-}/ui/org.kde.plasma.desktop"
+
+    if [[ ! -d "$backup" && -d "${BACKUP_DIR:-}/org.kde.plasma.desktop" ]]; then
+        backup="${BACKUP_DIR}/org.kde.plasma.desktop"
+    fi
 
     if [[ -n "${BACKUP_DIR:-}" && -d "$backup" ]]; then
         if confirm "Restore previous Plasma shell override from backup?"; then
@@ -111,7 +120,7 @@ restore_ui() {
 
 remove_state() {
     if [[ -f "$STATE_FILE" ]] && confirm "Remove user installer state file ${STATE_FILE}?"; then
-        rm -f "$STATE_FILE"
+        rm -f "$STATE_FILE" "${STATE_DIR}/upstream-LockScreenUi.qml"
     fi
 }
 

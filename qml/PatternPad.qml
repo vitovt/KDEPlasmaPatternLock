@@ -11,22 +11,19 @@ Item {
 
     property string pattern: ""
     property int minLength: 4
-
-    // Draw permanent lines between pattern nodes already connected in the gesture.
     property bool showConnectionLines: true
-
-    // Draw a temporary line from the last selected node to the current finger position.
     property bool showFingerLine: true
-
-    // Highlight every node that is currently part of the gesture.
     property bool showSelectedNodes: true
-
-    /* BIG PADS        */
-    /*property int nodeSize: 92
-    property int nodeSpacing: 76*/
-    /* SMALL PADS      */
     property int nodeSize: 64
     property int nodeSpacing: 142
+    property int panelRadius: 16
+    property color panelColor: "#66000000"
+    property color panelBorderColor: "#44ffffff"
+    property color lineColor: "#ccffffff"
+    property color selectedNodeColor: "#66ffffff"
+    property color selectedNodeBorderColor: "#ffffffff"
+    property color idleNodeColor: "#22000000"
+    property color idleNodeBorderColor: "#66ffffff"
     property real pointerX: 0
     property real pointerY: 0
     property bool pointerActive: false
@@ -85,9 +82,9 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 16
-        color: "#66000000"
-        border.color: "#44ffffff"
+        radius: root.panelRadius
+        color: root.panelColor
+        border.color: root.panelBorderColor
     }
 
     ColumnLayout {
@@ -137,7 +134,7 @@ Item {
                     ctx.lineWidth = Math.max(4, root.nodeSize / 8);
                     ctx.lineCap = "round";
                     ctx.lineJoin = "round";
-                    ctx.strokeStyle = "#ccffffff";
+                    ctx.strokeStyle = root.lineColor;
 
                     if (root.showConnectionLines && root.pattern.length > 1) {
                         ctx.beginPath();
@@ -175,8 +172,8 @@ Item {
                     radius: width / 2
                     x: (index % 3) * (root.nodeSize + root.nodeSpacing)
                     y: Math.floor(index / 3) * (root.nodeSize + root.nodeSpacing)
-                    color: selected ? "#66ffffff" : "#22000000"
-                    border.color: selected ? "#ffffffff" : "#66ffffff"
+                    color: selected ? root.selectedNodeColor : root.idleNodeColor
+                    border.color: selected ? root.selectedNodeBorderColor : root.idleNodeBorderColor
                     border.width: selected ? 2 : 1
 
                     Label {

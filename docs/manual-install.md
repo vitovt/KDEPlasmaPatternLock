@@ -19,16 +19,21 @@ cp qml/PinPad.qml \
   ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/PinPad.qml
 cp qml/PatternPad.qml \
   ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/PatternPad.qml
+cp qml/PadConfig.qml qml/UnlockPad.qml \
+  ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/
 ```
 
-Copy the bundled Plasma 6 lock screen file:
+Apply the project changes to the freshly copied KDE lock screen:
 
 ```sh
-cp qml/LockScreenUi.qml \
-  ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/LockScreenUi.qml
+patch --batch --forward \
+  -d ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen \
+  -p0 < patches/LockScreenUi.patch
 ```
 
-The bundled lock screen uses `PatternPad` by default. Replace `PatternPad` with `PinPad` in the installed `LockScreenUi.qml` to switch back to tap input.
+Edit the installed `PadConfig.qml` and set `inputMode` to `"pattern"` or `"pin"`. The same file contains pattern visualization, dimensions, colors, and button-size settings.
+
+After KDE updates, rebuild the local override from the new `/usr/share` package and reapply the patch. `scripts/install-user.sh --check`, `--show-diff`, and `--update` automate this process and refuse to replace the working override if the patch no longer applies.
 
 ## 2. Install the commands
 

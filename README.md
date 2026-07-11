@@ -17,11 +17,12 @@ Experimental. Use it only if you are comfortable recovering your Plasma lock scr
 
 ```text
 qml/
+  PadConfig.qml       # user-editable input mode and visual settings
+  UnlockPad.qml       # selects and configures the active input component
   PinPad.qml          # QML keypad component
   PatternPad.qml      # swipe pattern component, also emits pin tokens
-  LockScreenUi.qml    # bundled KDE Neon Plasma 6 lock screen with PatternPad added
 patches/
-  LockScreenUi_001.patch
+  LockScreenUi.patch  # minimal changes applied to the installed KDE lock screen
 scripts/
   install.sh          # interactive wrapper for user and system install
   install-user.sh     # installs only the per-user QML override
@@ -50,13 +51,16 @@ Options:
 
 ```sh
 ./scripts/install.sh --skip-pin-setup
-./scripts/install.sh --force-ui-installation
+./scripts/install.sh --check-ui --user-only
+./scripts/install.sh --show-ui-diff --user-only
+./scripts/install.sh --update-ui --user-only
+./scripts/install.sh --force-ui-reinstall --user-only
 ./scripts/install.sh --force-pam-installation
 ./scripts/install.sh --system-only --user "$USER"
 ./scripts/install.sh --user-only
 ```
 
-The user phase copies the UI override to `~/.local/share/plasma/shells/org.kde.plasma.desktop`. The system phase installs commands under `/usr/local/bin`, updates `/etc/kde-pin-auth.json`, changes PAM, and writes state under `/var/lib/kde-plasma-pattern-lock`.
+The user phase copies the current KDE Plasma shell package, applies the project patch, and installs the result under `~/.local/share/plasma/shells/org.kde.plasma.desktop`. It never changes `/usr/share`. The system phase installs commands under `/usr/local/bin`, updates `/etc/kde-pin-auth.json`, changes PAM, and writes state under `/var/lib/kde-plasma-pattern-lock`.
 
 If your account cannot use `sudo`, ask an administrator to run the system phase once:
 
@@ -64,13 +68,17 @@ If your account cannot use `sudo`, ask an administrator to run the system phase 
 su -c "./scripts/install-system.sh --user $USER"
 ```
 
-After that, the desktop user can reinstall only the local lock screen files at any time:
+After that, the desktop user can inspect or refresh only the local lock screen files:
 
 ```sh
-./scripts/install-user.sh
+./scripts/install-user.sh --check
+./scripts/install-user.sh --show-diff
+./scripts/install-user.sh --update
 ```
 
-The bundled lock screen uses `PatternPad` by default. To switch back to tap input, edit the installed `LockScreenUi.qml` in your home directory and replace `PatternPad` with `PinPad`.
+`--check` exits with status 0 when current, 1 when a refresh is available, and 2 when the patch is incompatible with the installed KDE version. `--update` and `--force-reinstall` still ask before replacing files; add `--yes` for intentional non-interactive use. Every replacement is backed up, and a failed patch never changes the active override.
+
+Edit `~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/PadConfig.qml` to select `"pattern"` or `"pin"` input and adjust visual settings. Normal updates preserve this file. `--force-reinstall` resets it to the repository defaults.
 
 PIN setup remains an administrator action for now. Set or update a PIN later with:
 
@@ -112,4 +120,4 @@ This is a convenience unlock method, not a replacement for a strong password. A 
 
 GPL-3.0. See [LICENSE](LICENSE).
 
-The bundled `qml/LockScreenUi.qml` is derived from KDE Plasma and retains its upstream SPDX license header.
+`patches/LockScreenUi.patch` modifies KDE Plasma's GPL-licensed lock screen source at installation time.

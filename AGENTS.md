@@ -4,10 +4,11 @@
 
 This repository contains a KDE Plasma 6 lock screen PIN fallback prototype.
 
+- `qml/PadConfig.qml` contains user-editable pad selection and visual settings.
+- `qml/UnlockPad.qml` selects and configures `PinPad` or `PatternPad`.
 - `qml/PinPad.qml` is the reusable QML keypad component. Keep UI behavior and token emission here.
 - `qml/PatternPad.qml` is the reusable swipe-pattern component. It still emits `pin:<digits>`.
-- `qml/LockScreenUi.qml` is the bundled KDE Neon Plasma 6 lock screen file with `PatternPad` added.
-- `patches/LockScreenUi_001.patch` records the lock screen insertion as a small diff.
+- `patches/LockScreenUi.patch` contains the minimal changes applied to the current KDE lock screen.
 - `docs/manual-install.md` documents the current manual installation and PAM helper setup.
 - `scripts/` contains wrapper installers plus separate user/system install and uninstall commands.
 - `README.md` is the short project overview.
@@ -19,11 +20,13 @@ There is no generated source tree, build directory, or automated test directory 
 There is no compiled build step.
 
 - `qmlscene qml/PinPad.qml` and `qmlscene qml/PatternPad.qml` preview the QML components when Qt tooling is installed.
+- `scripts/install-user.sh --check` compares the current KDE package and installed override with recorded state.
+- `scripts/install-user.sh --show-diff` displays upstream KDE changes and the candidate patch.
 - `bash -n scripts/install.sh scripts/install-user.sh scripts/install-system.sh scripts/uninstall.sh scripts/uninstall-user.sh scripts/uninstall-system.sh scripts/kde-pin-test` checks shell script syntax.
 - `python3 -m py_compile scripts/kde-pin-auth scripts/kde-pin-set` checks Python helper syntax.
 - `bash -n scripts/kde-pin-test` checks the PIN test command syntax.
-- `patch --dry-run -d /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen -p0 < patches/LockScreenUi_001.patch` checks whether the lock screen patch applies cleanly.
-- `cp qml/PinPad.qml qml/PatternPad.qml ~/.local/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/` updates the input pads in a local Plasma shell override.
+- `patch --dry-run -d /usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen -p0 < patches/LockScreenUi.patch` checks whether the lock screen patch applies cleanly.
+- `scripts/install-user.sh --update` safely rebuilds the local override from the current KDE package.
 
 After changing lock screen files, restart the Plasma session or test in a disposable user account before relying on the modified lock screen.
 

@@ -172,19 +172,73 @@ is_owned_install() {
     [[ -f "$MARKER_FILE" ]]
 }
 
-validate_qml() {
-    local lockscreen_dir="$1"
-    local file
+qt6_tool() {
+    local name="$1"
+    local path version
 
-    if ! command -v qmlformat >/dev/null 2>&1; then
-        printf 'Warning: qmlformat is unavailable; skipping QML parser validation.\n' >&2
+    path="/usr/lib/qt6/bin/${name}"
+    if [[ -x "$path" ]]; then
+        printf '%s\n' "$path"
         return 0
     fi
 
-    qmlformat "${lockscreen_dir}/LockScreenUi.qml" >/dev/null
-    for file in "${PROJECT_QML[@]}"; do
-        qmlformat "${lockscreen_dir}/${file}" >/dev/null
-    done
+    path="$(command -v "$name" 2>/dev/null || true)"
+    [[ -n "$path" ]] || return 1
+    version="$("$path" --version 2>/dev/null || true)"
+    [[ "$version" == *" 6."* ]] || return 1
+    printf '%s\n' "$path"
+}
+
+validate_qml() {
+    local lockscreen_dir="$1"
+    local file
+    local formatter=""
+    local linter=""
+
+    formatter="$(qt6_tool qmlformat || true)"
+
+    if [[ -z "$formatter" ]]; then
+        printf 'Warning: qmlformat is unavailable; skipping QML parser validation.\n' >&2
+    else
+        "$formatter" "${lockscreen_dir}/LockScreenUi.qml" >/dev/null
+        for file in "${PROJECT_QML[@]}"; do
+            "$formatter" "${lockscreen_dir}/${file}" >/dev/null
+        done
+    fi
+
+    linter="$(qt6_tool qmllint || true)"
+
+    if [[ -z "$linter" ]]; then
+        printf 'Warning: qmllint is unavailable; skipping QML type validation.\n' >&2
+        return 0
+    fi
+
+    if ! "$linter" -I "$lockscreen_dir" \
+        --import error \
+        --incompatible-type error \
+        --missing-type error \
+        --unresolved-type error \
+        "${lockscreen_dir}/PadConfig.qml" \
+        "${lockscreen_dir}/UnlockPad.qml" \
+        "${lockscreen_dir}/PinPad.qml" \
+        "${lockscreen_dir}/PatternPad.qml" >"${WORK_DIR}/qmllint.log" 2>&1; then
+        printf 'QML type validation failed:\n' >&2
+        sed -n '1,160p' "${WORK_DIR}/qmllint.log" >&2
+        return 1
+    fi
+}
+
+valid_pad_config() {
+    local config_file="$1"
+    local linter=""
+
+    linter="$(qt6_tool qmllint || true)"
+    if [[ -z "$linter" ]]; then
+        return 0
+    fi
+
+    "$linter" --import error --incompatible-type error \
+        --missing-type error --unresolved-type error "$config_file" >/dev/null 2>&1
 }
 
 build_candidate() {
@@ -211,8 +265,12 @@ build_candidate() {
 
     if [[ "$ACTION" != "reinstall" ]] && is_owned_install \
         && [[ -f "${UI_TARGET}/contents/lockscreen/PadConfig.qml" ]]; then
-        install -m 0644 "${UI_TARGET}/contents/lockscreen/PadConfig.qml" \
-            "${lockscreen_dir}/PadConfig.qml"
+        if valid_pad_config "${UI_TARGET}/contents/lockscreen/PadConfig.qml"; then
+            install -m 0644 "${UI_TARGET}/contents/lockscreen/PadConfig.qml" \
+                "${lockscreen_dir}/PadConfig.qml"
+        else
+            printf 'Warning: installed PadConfig.qml is invalid; using repository defaults.\n' >&2
+        fi
     fi
 
     validate_qml "$lockscreen_dir"

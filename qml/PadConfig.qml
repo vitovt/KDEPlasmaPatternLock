@@ -2,7 +2,7 @@
     SPDX-License-Identifier: GPL-3.0-only
 */
 
-import QtQml
+import QtQuick
 
 QtObject {
     // Use "pattern" for swipe input or "pin" for individual buttons.
